@@ -22,6 +22,11 @@ struct SettingsView: View {
                     Label(L10n.t("แทร็กแพด", "Trackpad", lang: lang), systemImage: "hand.tap")
                 }
 
+            GestureSettingsTab(config: config)
+                .tabItem {
+                    Label(L10n.t("ท่าทาง", "Gestures", lang: lang), systemImage: "hand.draw")
+                }
+
             AppsSettingsTab(config: config)
                 .tabItem {
                     Label(L10n.t("แอป", "Apps", lang: lang), systemImage: "macwindow")

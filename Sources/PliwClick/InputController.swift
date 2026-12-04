@@ -11,6 +11,7 @@ final class InputController {
 
     private let stateLock = NSLock()
     private let tapRecognizer = TapGestureRecognizer()
+    private let customRecognizer = CustomGestureRecognizer()
     private var isTargetFingersDown = false
     private var convertedDragActive = false
 
@@ -122,13 +123,31 @@ final class InputController {
             }
         }
 
+        let frontmost = AppInspector.frontmostBundleID()
         let now = ProcessInfo.processInfo.systemUptime
         stateLock.lock()
-        let result = tapRecognizer.processFrame(touches: points, timestamp: now, config: config)
+        let customMatch = customRecognizer.processFrame(
+            touches: points,
+            timestamp: now,
+            frontmostBundleID: frontmost,
+            config: config
+        )
+        if customMatch?.suppressTapMiddleClick == true {
+            tapRecognizer.reset()
+        }
+        let result = customMatch == nil
+            ? tapRecognizer.processFrame(touches: points, timestamp: now, config: config)
+            : TouchFrameResult(isTargetFingerCountActive: false, shouldTriggerTapMiddleClick: false)
         isTargetFingersDown = result.isTargetFingerCountActive
         stateLock.unlock()
 
-        if result.shouldTriggerTapMiddleClick {
+        if let match = customMatch {
+            DispatchQueue.main.async { [weak self] in
+                ActionExecutor.execute(match.rule.action) {
+                    self?.handleTapMiddleClick(config: config)
+                }
+            }
+        } else if result.shouldTriggerTapMiddleClick {
             DispatchQueue.main.async { [weak self] in
                 self?.handleTapMiddleClick(config: config)
             }

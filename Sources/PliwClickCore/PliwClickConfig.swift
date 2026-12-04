@@ -74,6 +74,10 @@ public struct ConfigSnapshot: Sendable, Equatable {
     public var autoscrollInvertDirection: Bool
     public var ignoredAppBundles: Set<String>
     public var autoscrollIgnoredBundles: Set<String>
+    public var customGesturesEnabled: Bool
+    public var gestureSwipeThreshold: Double
+    public var gesturePinchThreshold: Double
+    public var gestureRules: [GestureRule]
 
     public init(
         isEnabled: Bool = true,
@@ -92,7 +96,11 @@ public struct ConfigSnapshot: Sendable, Equatable {
         autoscrollHorizontalEnabled: Bool = true,
         autoscrollInvertDirection: Bool = false,
         ignoredAppBundles: Set<String> = [],
-        autoscrollIgnoredBundles: Set<String> = []
+        autoscrollIgnoredBundles: Set<String> = [],
+        customGesturesEnabled: Bool = true,
+        gestureSwipeThreshold: Double = 0.14,
+        gesturePinchThreshold: Double = 0.075,
+        gestureRules: [GestureRule] = []
     ) {
         self.isEnabled = isEnabled
         self.minimumFingers = minimumFingers
@@ -111,6 +119,10 @@ public struct ConfigSnapshot: Sendable, Equatable {
         self.autoscrollInvertDirection = autoscrollInvertDirection
         self.ignoredAppBundles = ignoredAppBundles
         self.autoscrollIgnoredBundles = autoscrollIgnoredBundles
+        self.customGesturesEnabled = customGesturesEnabled
+        self.gestureSwipeThreshold = gestureSwipeThreshold
+        self.gesturePinchThreshold = gesturePinchThreshold
+        self.gestureRules = gestureRules
     }
 }
 
@@ -141,6 +153,10 @@ public final class PliwClickConfig: ObservableObject {
         static let autoscrollInvertDirection = "autoscrollInvertDirection"
         static let ignoredAppBundles = "ignoredAppBundles"
         static let autoscrollIgnoredBundles = "autoscrollIgnoredBundles"
+        static let customGesturesEnabled = "customGesturesEnabled"
+        static let gestureSwipeThreshold = "gestureSwipeThreshold"
+        static let gesturePinchThreshold = "gesturePinchThreshold"
+        static let gestureRules = "gestureRules"
     }
 
     @Published public var language: AppLanguage { didSet { saveAndSync() } }
@@ -161,6 +177,10 @@ public final class PliwClickConfig: ObservableObject {
     @Published public var autoscrollInvertDirection: Bool { didSet { saveAndSync() } }
     @Published public var ignoredAppBundles: Set<String> { didSet { saveAndSync() } }
     @Published public var autoscrollIgnoredBundles: Set<String> { didSet { saveAndSync() } }
+    @Published public var customGesturesEnabled: Bool { didSet { saveAndSync() } }
+    @Published public var gestureSwipeThreshold: Double { didSet { saveAndSync() } }
+    @Published public var gesturePinchThreshold: Double { didSet { saveAndSync() } }
+    @Published public var gestureRules: [GestureRule] { didSet { saveAndSync() } }
 
     public var onChange: ((ConfigSnapshot) -> Void)?
 
@@ -199,6 +219,16 @@ public final class PliwClickConfig: ObservableObject {
         let invert = defaults.object(forKey: Keys.autoscrollInvertDirection) as? Bool ?? false
         let ignored = Set(defaults.stringArray(forKey: Keys.ignoredAppBundles) ?? [])
         let autoIgnored = Set(defaults.stringArray(forKey: Keys.autoscrollIgnoredBundles) ?? [])
+        let gesturesEnabled = defaults.object(forKey: Keys.customGesturesEnabled) as? Bool ?? true
+        let swipeThresh = defaults.object(forKey: Keys.gestureSwipeThreshold) as? Double ?? 0.14
+        let pinchThresh = defaults.object(forKey: Keys.gesturePinchThreshold) as? Double ?? 0.075
+        let rules: [GestureRule]
+        if let rawData = defaults.data(forKey: Keys.gestureRules),
+           let decoded = try? JSONDecoder().decode([GestureRule].self, from: rawData) {
+            rules = decoded
+        } else {
+            rules = []
+        }
 
         self.language = lang
         self.isEnabled = enabled
@@ -218,6 +248,10 @@ public final class PliwClickConfig: ObservableObject {
         self.autoscrollInvertDirection = invert
         self.ignoredAppBundles = ignored
         self.autoscrollIgnoredBundles = autoIgnored
+        self.customGesturesEnabled = gesturesEnabled
+        self.gestureSwipeThreshold = swipeThresh
+        self.gesturePinchThreshold = pinchThresh
+        self.gestureRules = rules
 
         self._snapshot = ConfigSnapshot(
             isEnabled: enabled,
@@ -236,7 +270,11 @@ public final class PliwClickConfig: ObservableObject {
             autoscrollHorizontalEnabled: horiz,
             autoscrollInvertDirection: invert,
             ignoredAppBundles: ignored,
-            autoscrollIgnoredBundles: autoIgnored
+            autoscrollIgnoredBundles: autoIgnored,
+            customGesturesEnabled: gesturesEnabled,
+            gestureSwipeThreshold: swipeThresh,
+            gesturePinchThreshold: pinchThresh,
+            gestureRules: rules
         )
     }
 
@@ -303,6 +341,12 @@ public final class PliwClickConfig: ObservableObject {
         defaults.set(autoscrollInvertDirection, forKey: Keys.autoscrollInvertDirection)
         defaults.set(Array(ignoredAppBundles).sorted(), forKey: Keys.ignoredAppBundles)
         defaults.set(Array(autoscrollIgnoredBundles).sorted(), forKey: Keys.autoscrollIgnoredBundles)
+        defaults.set(customGesturesEnabled, forKey: Keys.customGesturesEnabled)
+        defaults.set(gestureSwipeThreshold, forKey: Keys.gestureSwipeThreshold)
+        defaults.set(gesturePinchThreshold, forKey: Keys.gesturePinchThreshold)
+        if let encoded = try? JSONEncoder().encode(gestureRules) {
+            defaults.set(encoded, forKey: Keys.gestureRules)
+        }
 
         let snap = ConfigSnapshot(
             isEnabled: isEnabled,
@@ -321,7 +365,11 @@ public final class PliwClickConfig: ObservableObject {
             autoscrollHorizontalEnabled: autoscrollHorizontalEnabled,
             autoscrollInvertDirection: autoscrollInvertDirection,
             ignoredAppBundles: ignoredAppBundles,
-            autoscrollIgnoredBundles: autoscrollIgnoredBundles
+            autoscrollIgnoredBundles: autoscrollIgnoredBundles,
+            customGesturesEnabled: customGesturesEnabled,
+            gestureSwipeThreshold: gestureSwipeThreshold,
+            gesturePinchThreshold: gesturePinchThreshold,
+            gestureRules: gestureRules
         )
 
         lock.lock()
