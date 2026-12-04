@@ -109,4 +109,26 @@ final class CustomGestureRecognizerTests: XCTestCase {
         let decoded = try JSONDecoder().decode([GestureRule].self, from: data)
         XCTAssertEqual(decoded, [rule])
     }
+
+    func testSystemGestureSuppressionMatchesConfiguredFingerCountOnly() {
+        let recognizer = CustomGestureRecognizer()
+        let fiveFingerRule = GestureRule(
+            trigger: GestureTrigger(fingers: 5, kind: .swipeUp),
+            action: .builtIn(.missionControl)
+        )
+        let config = ConfigSnapshot(gestureRules: [fiveFingerRule])
+
+        let fourFingers = [
+            NormalizedTouchPoint(x: 0.2, y: 0.5),
+            NormalizedTouchPoint(x: 0.4, y: 0.5),
+            NormalizedTouchPoint(x: 0.6, y: 0.5),
+            NormalizedTouchPoint(x: 0.8, y: 0.5)
+        ]
+        _ = recognizer.processFrame(touches: fourFingers, timestamp: 1.0, frontmostBundleID: nil, config: config)
+        XCTAssertFalse(recognizer.shouldSuppressSystemGestures(frontmostBundleID: nil, config: config))
+
+        let fiveFingers = fourFingers + [NormalizedTouchPoint(x: 0.5, y: 0.3)]
+        _ = recognizer.processFrame(touches: fiveFingers, timestamp: 1.1, frontmostBundleID: nil, config: config)
+        XCTAssertTrue(recognizer.shouldSuppressSystemGestures(frontmostBundleID: nil, config: config))
+    }
 }

@@ -171,6 +171,25 @@ public final class CustomGestureRecognizer {
         return nil
     }
 
+    /// Returns true when the current settled/active finger count has at least one matching enabled custom rule
+    /// (so system gestures should be suppressed), and false otherwise (so macOS 4-finger gestures pass through).
+    public func shouldSuppressSystemGestures(
+        frontmostBundleID: String?,
+        config: ConfigSnapshot
+    ) -> Bool {
+        guard config.isEnabled, config.customGesturesEnabled, activeFingerCount > 0 else {
+            return false
+        }
+        let normalizedFront = frontmostBundleID?.lowercased()
+        return config.gestureRules.contains { rule in
+            guard rule.isEnabled, rule.trigger.fingers == activeFingerCount else { return false }
+            if let scope = rule.scopeBundleID?.lowercased(), !scope.isEmpty {
+                return scope == normalizedFront
+            }
+            return true
+        }
+    }
+
     /// Resolves enabled rule for trigger, prioritizing app-specific rule over global rule.
     public func resolveRule(
         for trigger: GestureTrigger,

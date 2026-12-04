@@ -67,6 +67,8 @@ public enum BuiltInAction: String, CaseIterable, Codable, Hashable, Identifiable
     case missionControl
     case appExpose
     case showDesktop
+    case spaceLeft
+    case spaceRight
     case lockScreen
     case playPause
     case volumeUp
@@ -87,6 +89,8 @@ public enum BuiltInAction: String, CaseIterable, Codable, Hashable, Identifiable
         case .missionControl: return L10n.t("Mission Control", "Mission Control", lang: lang)
         case .appExpose:      return L10n.t("App Exposé", "App Exposé", lang: lang)
         case .showDesktop:    return L10n.t("แสดงหน้า Desktop", "Show Desktop", lang: lang)
+        case .spaceLeft:      return L10n.t("Desktop ก่อนหน้า (⌃←)", "Previous Desktop (⌃←)", lang: lang)
+        case .spaceRight:     return L10n.t("Desktop ถัดไป (⌃→)", "Next Desktop (⌃→)", lang: lang)
         case .lockScreen:     return L10n.t("ล็อกหน้าจอ (⌃⌘Q)", "Lock Screen (⌃⌘Q)", lang: lang)
         case .playPause:      return L10n.t("เล่น / หยุดสื่อ", "Play / Pause Media", lang: lang)
         case .volumeUp:       return L10n.t("เพิ่มเสียง", "Volume Up", lang: lang)

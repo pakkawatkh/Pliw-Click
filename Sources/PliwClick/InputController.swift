@@ -13,6 +13,7 @@ final class InputController {
     private let tapRecognizer = TapGestureRecognizer()
     private let customRecognizer = CustomGestureRecognizer()
     private var isTargetFingersDown = false
+    private var suppressSystemGestures = false
     private var convertedDragActive = false
 
     private var currentDevices: [MTDevice] = []
@@ -98,6 +99,7 @@ final class InputController {
         guard config.isEnabled else {
             stateLock.lock()
             isTargetFingersDown = false
+            suppressSystemGestures = false
             stateLock.unlock()
             return
         }
@@ -106,6 +108,7 @@ final class InputController {
            config.ignoredAppBundles.contains(bundleID) {
             stateLock.lock()
             isTargetFingersDown = false
+            suppressSystemGestures = false
             stateLock.unlock()
             return
         }
@@ -135,10 +138,15 @@ final class InputController {
         if customMatch?.suppressTapMiddleClick == true {
             tapRecognizer.reset()
         }
+        let shouldSuppress = customRecognizer.shouldSuppressSystemGestures(
+            frontmostBundleID: frontmost,
+            config: config
+        )
         let result = customMatch == nil
             ? tapRecognizer.processFrame(touches: points, timestamp: now, config: config)
             : TouchFrameResult(isTargetFingerCountActive: false, shouldTriggerTapMiddleClick: false)
         isTargetFingersDown = result.isTargetFingerCountActive
+        suppressSystemGestures = shouldSuppress || (customMatch != nil)
         stateLock.unlock()
 
         if let match = customMatch {
@@ -202,19 +210,23 @@ final class InputController {
         }
         stopEventTap()
 
-        let mask: CGEventMask = [
-            CGEventType.leftMouseDown,
-            .leftMouseDragged,
-            .leftMouseUp,
-            .rightMouseDown,
-            .rightMouseDragged,
-            .rightMouseUp,
-            .otherMouseDown,
-            .otherMouseDragged,
-            .otherMouseUp,
-            .mouseMoved,
-            .keyDown
-        ].reduce(0) { $0 | (1 << $1.rawValue) }
+        let rawTypes: [UInt32] = [
+            CGEventType.leftMouseDown.rawValue,
+            CGEventType.leftMouseDragged.rawValue,
+            CGEventType.leftMouseUp.rawValue,
+            CGEventType.rightMouseDown.rawValue,
+            CGEventType.rightMouseDragged.rawValue,
+            CGEventType.rightMouseUp.rawValue,
+            CGEventType.otherMouseDown.rawValue,
+            CGEventType.otherMouseDragged.rawValue,
+            CGEventType.otherMouseUp.rawValue,
+            CGEventType.mouseMoved.rawValue,
+            CGEventType.keyDown.rawValue,
+            29, // NSEventTypeGesture (system trackpad gestures)
+            30, // NSEventTypeMagnify
+            31  // NSEventTypeSwipe
+        ]
+        let mask: CGEventMask = rawTypes.reduce(0) { $0 | (1 << $1) }
 
         let callback: CGEventTapCallBack = { _, type, event, _ in
             InputController.shared.handleCGEvent(type: type, event: event)
@@ -275,6 +287,15 @@ final class InputController {
         let config = PliwClickConfig.shared.snapshot
         guard config.isEnabled else {
             return Unmanaged.passUnretained(event)
+        }
+
+        // Suppress system gesture/magnify/swipe events only when a custom finger-count rule is active
+        // (e.g. 5 fingers), while passing through unmatched finger counts (e.g. 4 fingers) to macOS.
+        if type.rawValue == 29 || type.rawValue == 30 || type.rawValue == 31 {
+            stateLock.lock()
+            let suppress = suppressSystemGestures
+            stateLock.unlock()
+            return suppress ? nil : Unmanaged.passUnretained(event)
         }
 
         let frontmost = AppInspector.frontmostBundleID()

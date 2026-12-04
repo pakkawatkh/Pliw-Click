@@ -73,6 +73,13 @@ struct GestureSettingsTab: View {
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
 
+                    Button {
+                        loadFourFingerPreset()
+                    } label: {
+                        Label(L10n.t("โหลดชุด 4 นิ้ว macOS", "Load 4F macOS Preset", lang: lang), systemImage: "wand.and.stars")
+                    }
+                    .controlSize(.small)
+
                     Spacer()
 
                     if !config.gestureRules.isEmpty {
@@ -124,6 +131,23 @@ struct GestureSettingsTab: View {
                     editingRule = nil
                 }
             )
+        }
+    }
+
+    private func loadFourFingerPreset() {
+        let presets: [GestureRule] = [
+            GestureRule(trigger: GestureTrigger(fingers: 4, kind: .swipeLeft), action: .builtIn(.spaceRight)),
+            GestureRule(trigger: GestureTrigger(fingers: 4, kind: .swipeRight), action: .builtIn(.spaceLeft)),
+            GestureRule(trigger: GestureTrigger(fingers: 4, kind: .swipeUp), action: .builtIn(.missionControl)),
+            GestureRule(trigger: GestureTrigger(fingers: 4, kind: .swipeDown), action: .builtIn(.appExpose))
+        ]
+        for rule in presets {
+            let exists = config.gestureRules.contains {
+                $0.trigger == rule.trigger && $0.scopeBundleID == nil
+            }
+            if !exists {
+                config.gestureRules.append(rule)
+            }
         }
     }
 }

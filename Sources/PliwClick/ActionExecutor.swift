@@ -49,6 +49,12 @@ enum ActionExecutor {
         case .showDesktop:
             // F11 (103)
             postKeyCombo(keyCode: 103, flags: [])
+        case .spaceLeft:
+            // Ctrl+Left (123)
+            postKeyCombo(keyCode: 123, flags: [.maskControl])
+        case .spaceRight:
+            // Ctrl+Right (124)
+            postKeyCombo(keyCode: 124, flags: [.maskControl])
         case .lockScreen:
             // Ctrl+Cmd+Q (12)
             postKeyCombo(keyCode: 12, flags: [.maskControl, .maskCommand])
